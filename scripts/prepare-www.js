@@ -18,7 +18,9 @@ for (const f of fs.readdirSync('.')) {
   }
 }
 
-if (fs.existsSync('hinos')) fs.cpSync('hinos', path.join(out, 'hinos'), { recursive: true });
+for (const d of ['hinos', 'sons', 'lib']) {   // hinos, sons gravados do trompete e Tone.js (o app funciona sem internet)
+  if (fs.existsSync(d)) fs.cpSync(d, path.join(out, d), { recursive: true });
+}
 
 const idx = path.join(out, 'index.html');
 console.log('www/ pronto:', fs.readdirSync(out).join(', '));
@@ -48,4 +50,12 @@ if (process.env.CANAL === 'play') {
   const cfgOut = fs.readFileSync(cfgPath, 'utf8');
   if (/meuidwp|pixKey|scriptUrl|whatsapp/.test(cfgOut)) throw new Error('Sobrou Pix no pro-config.js do canal play');
   console.log('Canal play: Pix removido, modo Google Play Billing + anúncios ativo.');
+}
+
+// ===== Build de TESTE liberado (LIBERAR_TUDO=true): todos os hinos completos, sem bloqueio nem prévia =====
+if (process.env.LIBERAR_TUDO === 'true') {
+  const p = path.join(out, 'pro-config.js');
+  const t = fs.readFileSync(p, 'utf8').replace(/("?freeHinos(?:Play)?"?\s*:\s*)\d+/g, '$19999');
+  fs.writeFileSync(p, t);
+  console.log('LIBERADO: todos os hinos completos neste build (somente para testes).');
 }
