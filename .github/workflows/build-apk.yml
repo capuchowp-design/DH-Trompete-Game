@@ -12,12 +12,17 @@ on:
         description: 'Marcado = anúncios de TESTE do Google (use nos testes). DESMARQUE só no build que vai para produção.'
         type: boolean
         default: true
+      liberar_tudo:
+        description: 'TESTE: libera todos os hinos, sem bloqueio nem prévia. Nunca use no build de produção.'
+        type: boolean
+        default: false
   push:
     tags: ['v*']          # ou crie uma tag v1.0.1, v1.0.2...
 
 env:
   CANAL: ${{ inputs.canal || 'apkpure' }}   # tag v* continua gerando o APK de sempre
   ADS_TESTE: ${{ inputs.anuncios_teste == false && 'false' || 'true' }}
+  LIBERAR_TUDO: ${{ inputs.liberar_tudo == true && 'true' || 'false' }}   # build de teste com tudo liberado
   # ID do APP no AdMob do Trompete (formato ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY).
   ADMOB_APP_ID: ca-app-pub-4518875317226768~6550648125
 
@@ -49,12 +54,26 @@ jobs:
             exit 1
           fi
 
+      - name: Produção não pode sair liberada
+        if: env.CANAL == 'play' && env.ADS_TESTE == 'false' && env.LIBERAR_TUDO == 'true'
+        run: |
+          echo "::error::O build de PRODUÇÃO (anúncios reais) não pode ter 'liberar_tudo' marcado. Desmarque e rode de novo."
+          exit 1
+
       - name: Conferir IDs de anúncio no build de produção (canal play)
         if: env.CANAL == 'play' && env.ADS_TESTE == 'false'
         run: |
           if grep -q "3940256099942544" pro-config.js || echo "$ADMOB_APP_ID" | grep -q "3940256099942544"; then
             echo "::error::Build de PRODUÇÃO com ID de anúncio de TESTE. Troque adRewardedId (pro-config.js) e ADMOB_APP_ID (este arquivo) pelos IDs reais do AdMob do Trompete."
             exit 1
+          fi
+
+      - name: Baixar sons do trompete e Tone.js (se ainda não estiverem no repositório)
+        run: |
+          if [ ! -f lib/Tone.js ] || [ ! -f sons/trumpet/index.json ]; then
+            bash baixar-sons.sh trumpet
+          else
+            echo "Sons e Tone.js já estão no repositório."
           fi
 
       - name: Montar pasta www
